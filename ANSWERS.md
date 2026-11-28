@@ -1,12 +1,13 @@
 # Answers
 
-- **Name:**
-- **Email** (the one you applied with):
+- **Name:** Bashar Khan
+- **Email** (the one you applied with): basharkhan7776@gmail.com
 - **Phone** (optional):
 
 A few sentences each is plenty.
 
 ## 1. What did you need to research, and how did you do it?
+ - For backend part I haven't worked with .cs and dotnet, I research about both of this things and reading docs [2]. Second thing is the migrate in sql, mostly use in ORM's then deep down it use SQlite running locally [2]. 
 
 Include a link or two.
 
