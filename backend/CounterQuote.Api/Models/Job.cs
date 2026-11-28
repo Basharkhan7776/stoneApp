@@ -11,5 +11,11 @@ public class Job
 
     public string Material { get; set; } = "";
 
+    public string EdgeProfile { get; set; } = "";
+
     public DateTime CreatedDate { get; set; }
+
+    public List<CounterShape> Shapes { get; set; } = [];
+
+    public List<Sink> Sinks { get; set; } = [];
 }

@@ -15,7 +15,11 @@ public class JobsController(AppDbContext db) : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<Job>> Get(int id)
     {
-        Job? job = await db.Jobs.FindAsync(id);
+        Job? job = await db.Jobs
+            .AsNoTracking()
+            .Include(j => j.Shapes)
+            .Include(j => j.Sinks)
+            .FirstOrDefaultAsync(j => j.Id == id);
         return job is null ? NotFound() : job;
     }
 

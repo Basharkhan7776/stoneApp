@@ -17,6 +17,34 @@ namespace CounterQuote.Api.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "9.0.23");
 
+            modelBuilder.Entity("CounterQuote.Api.Models.CounterShape", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("DepthInches")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("GeometryJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("JobId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ShapeType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobId")
+                        .IsUnique();
+
+                    b.ToTable("Shapes");
+                });
+
             modelBuilder.Entity("CounterQuote.Api.Models.Job", b =>
                 {
                     b.Property<int>("Id")
@@ -30,6 +58,10 @@ namespace CounterQuote.Api.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("EdgeProfile")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Material")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -37,6 +69,60 @@ namespace CounterQuote.Api.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Jobs");
+                });
+
+            modelBuilder.Entity("CounterQuote.Api.Models.Sink", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("JobId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("X")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("Y")
+                        .HasColumnType("REAL");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobId");
+
+                    b.ToTable("Sinks");
+                });
+
+            modelBuilder.Entity("CounterQuote.Api.Models.CounterShape", b =>
+                {
+                    b.HasOne("CounterQuote.Api.Models.Job", null)
+                        .WithMany("Shapes")
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CounterQuote.Api.Models.Sink", b =>
+                {
+                    b.HasOne("CounterQuote.Api.Models.Job", null)
+                        .WithMany("Sinks")
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CounterQuote.Api.Models.Job", b =>
+                {
+                    b.Navigation("Shapes");
+
+                    b.Navigation("Sinks");
                 });
 #pragma warning restore 612, 618
         }
