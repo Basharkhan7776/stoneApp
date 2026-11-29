@@ -23,9 +23,10 @@ dotnet CLI	https://learn.microsoft.com/dotnet/core/tools/
 
 ## 2. How did you decide what to charge for, and how?
  - After looking into how countertop shops actually make quotes, I saw they don't just do length x width, they charge based on material sq ft, waste from cutting slabs, finished edges, seams/corners, and sink cutouts [5].
- - For material and area, I calculate the net sq ft from the polygon coordinates (so L and U corners don't get counted twice) and add a waste factor based on the shape (10% for Rectangle, 15% for L, 20% for U), multiplied by the stone rate (Granite $65, Quartz $80, Marble $95, Quartzite $105, Soapstone $90 per sq ft) [5].
+ - For material and area, I calculate the net sq ft from the polygon coordinates (so L and U corners don't get counted twice) and add a waste factor based on the shape (10% for Rectangle, 15% for L, 20% for U, and up to 25% for custom/freehand shapes, bumpouts, or non-90° angles), multiplied by the stone rate (Granite $65, Quartz $80, Marble $95, Quartzite $105, Soapstone $90 per sq ft) [5][7].
  - For edges, walls don't need polishing so only exposed edges are charged per linear ft based on the edge profile (Eased is included/$0, Bevel $12, Bullnose $18, Ogee $30) [5].
- - For corners and sinks, inside corners on L and U shapes count as seams ($125 each), custom outside corners add a fee (Radius $65, Clipped $85), and sinks charge per cutout and quantity (Drop-in $125, Undermount $225, Farmhouse $300) [5].
+ - For corners and sinks, inside corners on L, U, and bumpout shapes count as seams ($125 each), non-90° angled cuts add $75 per angle, custom outside corners add a fee (Radius $65, Clipped $85, Mitered $95), and sinks charge per cutout and quantity (Drop-in $125, Undermount $225, Farmhouse $300) [5][7].
+ - I also added a self-intersection check in the geometry math so if a custom/freehand shape has crossing edges it returns a validation warning instead of a wrong area [7].
 
 ## 3. How did you use AI? Where did it help, and how did you lead it?
 - In the [2] and [3] I use AI for the research part and understanding the codebase and frameworks.

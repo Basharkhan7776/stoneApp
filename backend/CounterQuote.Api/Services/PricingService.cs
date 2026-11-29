@@ -7,7 +7,8 @@ public record PriceLine(string Label, decimal Amount);
 public record PriceQuote(
     IReadOnlyList<PriceLine> Lines,
     decimal Total,
-    GeometryMetrics? Metrics = null);
+    GeometryMetrics? Metrics = null,
+    IReadOnlyList<string>? Warnings = null);
 
 public record PricingCatalog(
     IReadOnlyDictionary<string, decimal> MaterialsPerSqFt,
@@ -15,6 +16,7 @@ public record PricingCatalog(
     IReadOnlyDictionary<string, decimal> WasteFactorsByShape,
     IReadOnlyDictionary<string, decimal> SinkCutouts,
     decimal InsideCornerSeamRate,
+    decimal AngledCornerRate,
     IReadOnlyDictionary<string, decimal> OutsideCornerSurcharges);
 
 public interface IPricingService
@@ -62,6 +64,9 @@ public class ShopPricingService : IPricingService
             ["Rectangle"] = 0.10m,
             ["L"] = 0.15m,
             ["U"] = 0.20m,
+            ["Bumpout"] = 0.20m,
+            ["Custom"] = 0.25m,
+            ["Freehand"] = 0.25m,
         };
 
     private static readonly IReadOnlyDictionary<string, decimal> SinkRates =
@@ -77,6 +82,7 @@ public class ShopPricingService : IPricingService
         {
             ["Radius"] = 65m,
             ["Clipped"] = 85m,
+            ["Mitered"] = 95m,
         };
 
     private const decimal DefaultMaterialRate = 75m;
@@ -84,6 +90,7 @@ public class ShopPricingService : IPricingService
     private const decimal DefaultWasteFactor = 0.10m;
     private const decimal DefaultSinkRate = 175m;
     private const decimal InsideSeamRate = 125m;
+    private const decimal AngledCornerRate = 75m;
 
     public static PricingCatalog Catalog { get; } = new(
         MaterialsPerSqFt: MaterialRates,
@@ -91,6 +98,7 @@ public class ShopPricingService : IPricingService
         WasteFactorsByShape: WasteFactors,
         SinkCutouts: SinkRates,
         InsideCornerSeamRate: InsideSeamRate,
+        AngledCornerRate: AngledCornerRate,
         OutsideCornerSurcharges: CornerSurcharges);
 
     public PricingCatalog GetCatalog() => Catalog;
@@ -98,11 +106,21 @@ public class ShopPricingService : IPricingService
     public PriceQuote Quote(Job job, CounterShape? shape, IReadOnlyList<Sink> sinks)
     {
         List<PriceLine> lines = [];
+        List<string> warnings = [];
         GeometryMetrics? metrics = null;
 
-        if (shape is not null && GeometryMath.TryParse(shape.GeometryJson, out CounterGeometry? geometry))
+        if (shape is not null && !string.IsNullOrWhiteSpace(shape.GeometryJson))
         {
-            metrics = GeometryMath.Analyze(geometry);
+            if (GeometryMath.TryParse(shape.GeometryJson, out CounterGeometry? geometry))
+            {
+                metrics = GeometryMath.Analyze(geometry);
+                if (!metrics.IsValid && !string.IsNullOrWhiteSpace(metrics.ValidationError))
+                    warnings.Add(metrics.ValidationError);
+            }
+            else
+            {
+                warnings.Add("Invalid or incomplete shape geometry.");
+            }
         }
 
         if (metrics is { IsValid: true })
@@ -111,7 +129,16 @@ public class ShopPricingService : IPricingService
             decimal materialRate = MaterialRates.TryGetValue(material, out decimal mRate) ? mRate : DefaultMaterialRate;
 
             string shapeType = string.IsNullOrWhiteSpace(shape?.ShapeType) ? "Rectangle" : shape.ShapeType.Trim();
-            decimal wasteFactor = WasteFactors.TryGetValue(shapeType, out decimal wRate) ? wRate : DefaultWasteFactor;
+            decimal mappedWaste = WasteFactors.TryGetValue(shapeType, out decimal wRate) ? wRate : DefaultWasteFactor;
+            decimal inferredWaste = (metrics.InsideCornerCount >= 3 || metrics.AngledCornerCount > 0)
+                ? 0.25m
+                : metrics.InsideCornerCount switch
+                {
+                    2 => 0.20m,
+                    1 => 0.15m,
+                    _ => 0.10m,
+                };
+            decimal wasteFactor = Math.Max(mappedWaste, inferredWaste);
 
             decimal billableSqFt = (decimal)metrics.AreaSqFt * (1m + wasteFactor);
             decimal materialAmount = RoundCurrency(billableSqFt * materialRate);
@@ -139,6 +166,14 @@ public class ShopPricingService : IPricingService
                     seamAmount));
             }
 
+            if (metrics.AngledCornerCount > 0)
+            {
+                decimal angledAmount = RoundCurrency(metrics.AngledCornerCount * AngledCornerRate);
+                lines.Add(new PriceLine(
+                    $"Custom angled corners ({metrics.AngledCornerCount} × ${AngledCornerRate:0.##})",
+                    angledAmount));
+            }
+
             if (metrics.RadiusCornerCount > 0)
             {
                 decimal radiusRate = CornerSurcharges["Radius"];
@@ -153,6 +188,14 @@ public class ShopPricingService : IPricingService
                 lines.Add(new PriceLine(
                     $"Clipped outside corners ({metrics.ClippedCornerCount} × ${clippedRate:0.##})",
                     RoundCurrency(metrics.ClippedCornerCount * clippedRate)));
+            }
+
+            if (metrics.MiteredCornerCount > 0)
+            {
+                decimal miteredRate = CornerSurcharges["Mitered"];
+                lines.Add(new PriceLine(
+                    $"Mitered outside corners ({metrics.MiteredCornerCount} × ${miteredRate:0.##})",
+                    RoundCurrency(metrics.MiteredCornerCount * miteredRate)));
             }
         }
 
@@ -169,7 +212,7 @@ public class ShopPricingService : IPricingService
         }
 
         decimal total = RoundCurrency(lines.Sum(l => l.Amount));
-        return new PriceQuote(lines, total, metrics);
+        return new PriceQuote(lines, total, metrics, warnings.Count > 0 ? warnings : null);
     }
 
     private static decimal RoundCurrency(decimal value) =>

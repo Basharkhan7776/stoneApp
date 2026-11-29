@@ -292,4 +292,120 @@ public class PricingServiceTests : IDisposable
             Assert.Empty(readDb.Sinks);
         }
     }
+
+    [Fact]
+    public void Angled_trapezoid_detects_non_90_corners_and_applies_25_percent_waste()
+    {
+        // (0,0)->(72,0)->(96,24)->(0,24): area = (72+96)/2 * 24 = 2016 sq in = 14.0 sq ft
+        // 2 angled corners (45° and 135°), 0 inside corners
+        // Quartz $80 * 14.0 * 1.25 = $1,400.00 + 2 * $75 = $150.00 => Total $1,550.00
+        CounterGeometry geometry = new()
+        {
+            Vertices =
+            [
+                new() { X = 0, Y = 0 },
+                new() { X = 72, Y = 0 },
+                new() { X = 96, Y = 24 },
+                new() { X = 0, Y = 24 },
+            ],
+            Edges =
+            [
+                new() { IsFinished = false },
+                new() { IsFinished = true },
+                new() { IsFinished = true },
+                new() { IsFinished = false },
+            ],
+        };
+
+        Job job = new() { Material = "Quartz", EdgeProfile = "Eased" };
+        CounterShape shape = new() { ShapeType = "Custom", GeometryJson = JsonSerializer.Serialize(geometry) };
+
+        PriceQuote quote = _pricing.Quote(job, shape, []);
+
+        Assert.NotNull(quote.Metrics);
+        Assert.Equal(14.0, quote.Metrics!.AreaSqFt);
+        Assert.Equal(2, quote.Metrics.AngledCornerCount);
+        Assert.Equal(0, quote.Metrics.InsideCornerCount);
+        Assert.Equal(1550.00m, quote.Total);
+        Assert.Contains(quote.Lines, l => l.Label.Contains("25% waste"));
+    }
+
+    [Fact]
+    public void Multi_leg_bumpout_infers_higher_waste_and_counts_inside_seams()
+    {
+        // L-shape with a front bumpout -> 10 vertices, 3 inside corners
+        // Top leg 96x24 (2304) + right leg 24x48 (1152) + front bumpout 24x12 (288) = 3744 sq in = 26.0 sq ft
+        CounterGeometry geometry = new()
+        {
+            Vertices =
+            [
+                new() { X = 0, Y = 0 },
+                new() { X = 96, Y = 0 },
+                new() { X = 96, Y = 72 },
+                new() { X = 72, Y = 72 },
+                new() { X = 72, Y = 24 }, // inside corner 1
+                new() { X = 48, Y = 24 }, // inside corner 2
+                new() { X = 48, Y = 36 },
+                new() { X = 24, Y = 36 },
+                new() { X = 24, Y = 24 }, // inside corner 3
+                new() { X = 0, Y = 24 },
+            ],
+        };
+
+        Job job = new() { Material = "Granite", EdgeProfile = "Eased" };
+        // Even if ShapeType is labeled "Bumpout" (20% mapped), 3 inside corners triggers 25% complexity waste
+        CounterShape shape = new() { ShapeType = "Bumpout", GeometryJson = JsonSerializer.Serialize(geometry) };
+
+        PriceQuote quote = _pricing.Quote(job, shape, []);
+
+        Assert.NotNull(quote.Metrics);
+        Assert.Equal(26.0, quote.Metrics!.AreaSqFt);
+        Assert.Equal(3, quote.Metrics.InsideCornerCount);
+        // 26.0 * 1.25 * $65 = $2,112.50 + 3 * $125 = $375.00 => $2,487.50
+        Assert.Equal(2487.50m, quote.Total);
+    }
+
+    [Fact]
+    public void Self_intersecting_bowtie_polygon_is_rejected_with_warning()
+    {
+        CounterGeometry bowtie = new()
+        {
+            Vertices =
+            [
+                new() { X = 0, Y = 0 },
+                new() { X = 48, Y = 24 },
+                new() { X = 48, Y = 0 },
+                new() { X = 0, Y = 24 },
+            ],
+        };
+
+        Job job = new() { Material = "Quartz", EdgeProfile = "Bevel" };
+        CounterShape shape = new() { ShapeType = "Freehand", GeometryJson = JsonSerializer.Serialize(bowtie) };
+
+        PriceQuote quote = _pricing.Quote(job, shape, []);
+
+        Assert.NotNull(quote.Metrics);
+        Assert.False(quote.Metrics!.IsValid);
+        Assert.Equal(0m, quote.Total);
+        Assert.NotNull(quote.Warnings);
+        Assert.Contains(quote.Warnings!, w => w.Contains("cross", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void Mitered_outside_corner_adds_miter_surcharge()
+    {
+        Job job = new() { Material = "Granite", EdgeProfile = "Eased" };
+        CounterShape shape = new()
+        {
+            ShapeType = "Rectangle",
+            GeometryJson = RectangleJson(96, 25.5, [false, false, true, false], ["Square", "Square", "Mitered", "Square"]),
+        };
+
+        PriceQuote quote = _pricing.Quote(job, shape, []);
+
+        Assert.NotNull(quote.Metrics);
+        Assert.Equal(1, quote.Metrics!.MiteredCornerCount);
+        // 17.0 * 1.10 * $65 = $1,215.50 + $95 = $1,310.50
+        Assert.Equal(1310.50m, quote.Total);
+    }
 }
