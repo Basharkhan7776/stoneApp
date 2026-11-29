@@ -11,7 +11,7 @@ A few sentences each is plenty.
 ## 1. What did you need to research, and how did you do it?
  - For backend part I haven't worked with .cs and dotnet, I research about both of this things and reading docs [2]. Second thing is the migrate in sql, mostly use in ORM's then deep down it use SQlite running locally [2]. 
  - Explore the BE and have basic customer data, need to implement shape, options and pricings in db then routes for it and then tests and dockers files is mostly to run app in container[3]. Implement smoke test [4].
- - Next I am implemeting the charging mechinisum in the routes and logic is mention in 2nd question [5]
+ - Next I am implemeting the charging mechinisum in the routes and logic is mention in 2nd question [5] and test for the logics [6].
 Include a link or two.
 
 Topic	Docs
@@ -30,6 +30,7 @@ dotnet CLI	https://learn.microsoft.com/dotnet/core/tools/
 ## 3. How did you use AI? Where did it help, and how did you lead it?
 - In the [2] and [3] I use AI for the research part and understanding the codebase and frameworks.
 - In [3] and [4] I use AI to implement the routes and test for inital check ups.
+- In [5] and [6] I use AI to implement the logics and test where I make change the code accordingly.
 
 ## 4. What would you ask an industry expert to check or improve this?
 
