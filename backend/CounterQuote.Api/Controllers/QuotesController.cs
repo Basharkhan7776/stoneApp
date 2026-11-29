@@ -6,11 +6,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CounterQuote.Api.Controllers;
 
+public sealed record QuotePreviewRequest(
+    string Material,
+    string EdgeProfile,
+    CounterShape? Shape,
+    IReadOnlyList<Sink>? Sinks);
+
 [ApiController]
-[Route("api/jobs/{jobId:int}/quote")]
+[Route("api")]
 public class QuotesController(AppDbContext db, IPricingService pricing) : ControllerBase
 {
-    [HttpPost]
+    [HttpPost("jobs/{jobId:int}/quote")]
     public async Task<ActionResult<PriceQuote>> Quote(int jobId)
     {
         Job? job = await db.Jobs.AsNoTracking()
@@ -22,4 +28,18 @@ public class QuotesController(AppDbContext db, IPricingService pricing) : Contro
 
         return pricing.Quote(job, job.Shapes.FirstOrDefault(), job.Sinks);
     }
+
+    [HttpPost("quote/preview")]
+    public ActionResult<PriceQuote> Preview(QuotePreviewRequest request)
+    {
+        Job job = new()
+        {
+            Material = request.Material,
+            EdgeProfile = request.EdgeProfile,
+        };
+        return pricing.Quote(job, request.Shape, request.Sinks ?? Array.Empty<Sink>());
+    }
+
+    [HttpGet("pricing/catalog")]
+    public ActionResult<PricingCatalog> Catalog() => pricing.GetCatalog();
 }

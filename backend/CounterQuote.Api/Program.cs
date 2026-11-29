@@ -11,7 +11,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite($"Data Source={Path.Combine(dataFolder, "app.db")}"));
 
 builder.Services.AddControllers();
-builder.Services.AddScoped<IPricingService, StubPricingService>();
+builder.Services.AddScoped<IPricingService, ShopPricingService>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 

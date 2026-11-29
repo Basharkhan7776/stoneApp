@@ -32,15 +32,14 @@ public class CounterShapesController(AppDbContext db) : ControllerBase
             shape.Id = 0;
             shape.JobId = jobId;
             db.Shapes.Add(shape);
-        }
-        else
-        {
-            shape.Id = existing.Id;
-            shape.JobId = jobId;
-            db.Entry(existing).CurrentValues.SetValues(shape);
+            await db.SaveChangesAsync();
+            return shape;
         }
 
+        shape.Id = existing.Id;
+        shape.JobId = jobId;
+        db.Entry(existing).CurrentValues.SetValues(shape);
         await db.SaveChangesAsync();
-        return shape;
+        return existing;
     }
 }

@@ -36,7 +36,10 @@ public class JobsController(AppDbContext db) : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<ActionResult<Job>> Update(int id, Job changes)
     {
-        Job? job = await db.Jobs.FindAsync(id);
+        Job? job = await db.Jobs
+            .Include(j => j.Shapes)
+            .Include(j => j.Sinks)
+            .FirstOrDefaultAsync(j => j.Id == id);
         if (job is null)
             return NotFound();
 
@@ -45,5 +48,17 @@ public class JobsController(AppDbContext db) : ControllerBase
         db.Entry(job).CurrentValues.SetValues(changes);
         await db.SaveChangesAsync();
         return job;
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        Job? job = await db.Jobs.FindAsync(id);
+        if (job is null)
+            return NotFound();
+
+        db.Jobs.Remove(job);
+        await db.SaveChangesAsync();
+        return NoContent();
     }
 }
