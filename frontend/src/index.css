@@ -1,19 +1,259 @@
-:root { font-family: system-ui, sans-serif; font-size: 14px; color: #1f2933; background: #f4f5f7; }
-body { margin: 0; }
-main { max-width: 960px; margin: 0 auto; padding: 16px; }
-h1 { font-size: 20px; margin: 8px 0; }
-h2 { font-size: 15px; margin: 0 0 8px; }
-a { color: #1d5fa8; }
-table { width: 100%; border-collapse: collapse; background: #fff; }
-th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e1e5ea; }
-th { font-weight: 600; background: #eef1f4; }
-.app-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: #22303d; }
-.app-title { color: #fff; font-weight: 600; text-decoration: none; }
-.button { background: #1d5fa8; color: #fff; border: 0; border-radius: 4px; padding: 6px 12px; font: inherit; cursor: pointer; text-decoration: none; }
-.button:disabled { opacity: 0.6; cursor: default; }
-.card { background: #fff; border: 1px solid #e1e5ea; border-radius: 4px; padding: 12px; margin: 12px 0; }
-.form { display: grid; gap: 10px; max-width: 420px; }
-.form label { display: grid; gap: 4px; }
-.form input, .form select { font: inherit; padding: 5px 6px; border: 1px solid #c4ccd4; border-radius: 4px; }
-.errors { color: #a61b1b; background: #fdecec; border: 1px solid #f3c2c2; border-radius: 4px; padding: 8px; }
-.muted { color: #66727f; }
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #1d5fa8;
+  --color-brand-hover: #174c87;
+  --color-ink: #1f2933;
+  --color-ink-muted: #66727f;
+  --color-surface: #ffffff;
+  --color-canvas: #f4f5f7;
+  --color-surface-alt: #eef1f4;
+  --color-line: #e1e5ea;
+  --color-input-line: #c4ccd4;
+  --color-header: #22303d;
+  --color-danger: #a61b1b;
+  --color-danger-bg: #fdecec;
+  --color-danger-line: #f3c2c2;
+  --color-warning: #92400e;
+  --color-warning-bg: #fef3c7;
+  --color-warning-line: #fcd34d;
+  --color-success: #166534;
+  --color-success-bg: #dcfce7;
+}
+
+@layer base {
+  :root {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    color: var(--color-ink);
+    background: var(--color-canvas);
+  }
+
+  body {
+    margin: 0;
+  }
+
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+
+  h1 {
+    font-size: 20px;
+    font-weight: 700;
+    margin: 8px 0;
+  }
+
+  h2 {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0 0 8px;
+  }
+
+  a {
+    color: var(--color-brand);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--color-surface);
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  th {
+    font-weight: 600;
+    background: var(--color-surface-alt);
+  }
+}
+
+@layer components {
+  .app-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 20px;
+    background: var(--color-header);
+  }
+
+  .app-title {
+    color: var(--color-surface);
+    font-weight: 600;
+    font-size: 16px;
+    text-decoration: none;
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: var(--color-brand);
+    color: var(--color-surface);
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color 120ms ease;
+  }
+
+  .button:hover:not(:disabled) {
+    background: var(--color-brand-hover);
+  }
+
+  .button:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .button-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: var(--color-surface);
+    color: var(--color-ink);
+    border: 1px solid var(--color-input-line);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .button-ghost:hover:not(:disabled) {
+    background: var(--color-surface-alt);
+  }
+
+  .button-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-danger-bg);
+    color: var(--color-danger);
+    border: 1px solid var(--color-danger-line);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .button-danger:hover:not(:disabled) {
+    background: #fbd5d5;
+  }
+
+  .card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: 8px;
+    padding: 14px;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.03);
+  }
+
+  .form {
+    display: grid;
+    gap: 12px;
+    max-width: 440px;
+  }
+
+  .form label {
+    display: grid;
+    gap: 4px;
+    font-weight: 500;
+  }
+
+  .input,
+  .form input,
+  .form select {
+    font: inherit;
+    padding: 6px 8px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-input-line);
+    border-radius: 6px;
+    color: var(--color-ink);
+  }
+
+  .input:focus,
+  .form input:focus,
+  .form select:focus {
+    outline: 2px solid color-mix(in srgb, var(--color-brand) 30%, transparent);
+    border-color: var(--color-brand);
+  }
+
+  .pill {
+    padding: 5px 12px;
+    border-radius: 9999px;
+    border: 1px solid var(--color-input-line);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 120ms ease;
+  }
+
+  .pill:hover {
+    background: var(--color-surface-alt);
+  }
+
+  .pill-active {
+    background: var(--color-brand);
+    border-color: var(--color-brand);
+    color: var(--color-surface);
+  }
+
+  .pill-active:hover {
+    background: var(--color-brand-hover);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .badge-saved {
+    background: var(--color-success-bg);
+    color: var(--color-success);
+  }
+
+  .badge-saving {
+    background: var(--color-surface-alt);
+    color: var(--color-ink-muted);
+  }
+
+  .errors {
+    color: var(--color-danger);
+    background: var(--color-danger-bg);
+    border: 1px solid var(--color-danger-line);
+    border-radius: 6px;
+    padding: 8px 12px;
+  }
+
+  .warnings {
+    color: var(--color-warning);
+    background: var(--color-warning-bg);
+    border: 1px solid var(--color-warning-line);
+    border-radius: 6px;
+    padding: 8px 12px;
+  }
+
+  .muted {
+    color: var(--color-ink-muted);
+  }
+}

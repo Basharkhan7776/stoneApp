@@ -48,3 +48,6 @@ What to try first, features we might miss, and known problems.
 ## Screenshots
 
 Add 2–3 to your project and list them here.
+- `screenshots/jobs-list.png` — Jobs overview table with material, edge profile, and delete action
+- `screenshots/job-designer-l-shape.png` — Interactive L-shape Quartz + Bullnose designer with exposed/wall edge toggles, Radius corner, Undermount sink, and live quote
+- `screenshots/job-designer-u-shape.png` — Interactive U-shape Marble + Ogee designer with 2 inside seams, Clipped corner, Farmhouse sink, and live quote
