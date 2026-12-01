@@ -10,3 +10,4 @@ data/*
 .idea/
 *.user
 *.zip
+./screenshots
